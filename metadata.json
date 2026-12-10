@@ -1,0 +1,8 @@
+{
+  "name": "Ayumah Enterprise 9248243",
+  "description": "Poultry farm and agricultural supply storefront for Ayumah Enterprise (RC 9248243) featuring interactive 3D feeding flock motion, farm showcase, and direct ordering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
