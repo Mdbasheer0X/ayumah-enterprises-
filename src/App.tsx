@@ -122,6 +122,64 @@ const PRODUCTS: ProductMeta[] = [
   },
 ];
 
+interface ReelScene {
+  src: string;
+  alt: string;
+  kicker: string;
+  title: string;
+  sub: string;
+  productId: ProductId;
+  pan: 'pan-a' | 'pan-b';
+}
+
+const INTRO_REEL_SCENES: ReelScene[] = [
+  {
+    src: PHOTO_FEEDING_HOUSE,
+    alt: 'Ayumah Enterprise poultry house with white broilers feeding along yellow feeders',
+    kicker: '01 · Our Poultry House',
+    title: 'Ayumah Enterprise · Built on Trust',
+    sub: 'Clean, well-ventilated pens at No 6 Damuna Close, Abatoua where birds feed and grow strong daily.',
+    productId: 'fresh-chicken',
+    pan: 'pan-a',
+  },
+  {
+    src: PHOTO_CHICKEN_FEEDING,
+    alt: 'White broiler chickens eating around a farm feeder bucket on wood shavings',
+    kicker: '02 · Fresh Chicken',
+    title: 'Well-Fed Broilers Per Carton',
+    sub: 'Healthy meat birds supplied live or freshly dressed by the carton — ask today’s weekly rate on WhatsApp.',
+    productId: 'fresh-chicken',
+    pan: 'pan-b',
+  },
+  {
+    src: PHOTO_DAY_OLD_CARTON,
+    alt: 'Healthy day-old chicks packed inside a ventilated carton on wood shavings',
+    kicker: '03 · Day Old Chickens',
+    title: 'Active Chicks in Ventilated Cartons',
+    sub: 'Vigorous day-old broiler, layer, and noiler chicks packed per carton ready for brooding.',
+    productId: 'day-old',
+    pan: 'pan-a',
+  },
+  {
+    src: PHOTO_LAYERS_CAGE,
+    alt: 'Point-of-lay brown hens in clean layer cages with fresh eggs',
+    kicker: '04 · Layers & Daily Eggs',
+    title: 'Point of Lay & Fresh 30-Egg Crates',
+    sub: '16–18 week pullets per carton plus farm-fresh table eggs — choose the exact number of crates you want.',
+    productId: 'eggs',
+    pan: 'pan-b',
+  },
+  {
+    src: PHOTO_MANURE_SACKS,
+    alt: 'Sacks filled with organic poultry manure inside Ayumah Enterprise',
+    kicker: '05 · Organic Poultry Manure',
+    title: 'Bagged 25 kg, 50 kg & 100 kg Sacks',
+    sub: 'Dry, nutrient-rich chicken waste packed directly in farm sacks for crops, vegetables, and orchards.',
+    productId: 'manure',
+    pan: 'pan-a',
+  },
+];
+
 interface BagItem {
   productId: ProductId;
   productName: string;
@@ -175,6 +233,11 @@ export default function App() {
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
   const [lastSubmittedMessage, setLastSubmittedMessage] = useState<string>('');
   const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
+  const [reelIndex, setReelIndex] = useState<number>(0);
+  const [reelPlaying, setReelPlaying] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
 
   const showcaseStages = useMemo(
     () => [
@@ -378,6 +441,20 @@ export default function App() {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [drawerOpen]);
+
+  useEffect(() => {
+    if (!reelPlaying) return;
+    const prefersReduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    if (prefersReduced) return;
+
+    const timer = window.setTimeout(() => {
+      setReelIndex((prev) => (prev + 1) % INTRO_REEL_SCENES.length);
+    }, 4200);
+
+    return () => window.clearTimeout(timer);
+  }, [reelPlaying, reelIndex]);
 
   const selectStage = (idx: number) => {
     stageIdxRef.current = idx;
@@ -628,10 +705,16 @@ export default function App() {
               <h1 className="hero-title">Good poultry services with trust.</h1>
 
               <p className="hero-sub">
-                Ayumah Enterprise supplies healthy day-old chickens, fresh
-                chicken, point-of-lay layers, daily farm eggs, and organic
-                poultry manure. Prices update weekly — tap WhatsApp anytime for
-                today’s rate.
+                Welcome to Ayumah Enterprise — your trusted poultry farm in
+                Abatoua supplying Day Old Chickens, Fresh Chicken, and Layers
+                Point of Lay per carton, alongside fresh Table Eggs by the crate
+                and bagged organic poultry manure.
+              </p>
+
+              <p className="hero-intro-note">
+                We raise every flock in clean, well-fed houses and trade with
+                clear terms and weekly market prices — watch our farm reel or
+                message us on WhatsApp for today’s rate.
               </p>
 
               <div className="hero-actions">
@@ -660,17 +743,114 @@ export default function App() {
 
             <div className="hero-stage" ref={heroStageRef} id="hero-stage">
               <div className="farm-tilt-card" ref={tiltWrapRef}>
-                <img
-                  src={PHOTO_CHICKEN_FEEDING}
-                  alt="White broiler chickens eating around a farm feeder on wood shavings at Ayumah Enterprise"
-                  className="farm-hero-img"
-                  referrerPolicy="no-referrer"
-                />
+                <div
+                  className="motion-reel-viewport"
+                  aria-roledescription="carousel"
+                  aria-label="Ayumah Enterprise Farm Motion Reel"
+                >
+                  <div
+                    className="motion-progress-bars"
+                    role="tablist"
+                    aria-label="Intro reel scenes"
+                  >
+                    {INTRO_REEL_SCENES.map((scene, idx) => {
+                      const stateClass =
+                        idx < reelIndex
+                          ? 'is-past'
+                          : idx === reelIndex
+                            ? `is-current${reelPlaying ? '' : ' is-paused'}`
+                            : '';
+                      return (
+                        <button
+                          key={scene.kicker}
+                          type="button"
+                          role="tab"
+                          aria-selected={reelIndex === idx}
+                          aria-label={`Show ${scene.kicker}`}
+                          className={`motion-bar-btn ${stateClass}`.trim()}
+                          onClick={() => setReelIndex(idx)}
+                        >
+                          <span className="motion-bar-fill" />
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {INTRO_REEL_SCENES.map((scene, idx) => {
+                    const isActive = reelIndex === idx;
+                    return (
+                      <figure
+                        key={scene.kicker}
+                        className={`motion-reel-slide${
+                          isActive ? ' is-active' : ''
+                        }${isActive && reelPlaying ? ' is-playing' : ''}`}
+                      >
+                        <img
+                          src={scene.src}
+                          alt={scene.alt}
+                          className={`motion-reel-img ${scene.pan}`}
+                          referrerPolicy="no-referrer"
+                        />
+                      </figure>
+                    );
+                  })}
+
+                  <div className="motion-reel-scrim" aria-hidden="true" />
+
+                  <div className="motion-overlay-copy" key={reelIndex}>
+                    <span className="motion-scene-kicker">
+                      {INTRO_REEL_SCENES[reelIndex].kicker}
+                    </span>
+                    <h2 className="motion-scene-title">
+                      {INTRO_REEL_SCENES[reelIndex].title}
+                    </h2>
+                    <p className="motion-scene-sub">
+                      {INTRO_REEL_SCENES[reelIndex].sub}
+                    </p>
+                  </div>
+                </div>
+
                 <div className="farm-card-caption">
-                  <span className="farm-card-title">
-                    Ayumah Poultry Floor · Real Chickens
-                  </span>
-                  <span className="tabular">Scroll for 3D motion &amp; tour</span>
+                  <div className="motion-controls-left">
+                    <button
+                      type="button"
+                      className="motion-mini-btn"
+                      onClick={() => setReelPlaying((p) => !p)}
+                      aria-label={
+                        reelPlaying
+                          ? 'Pause farm intro reel'
+                          : 'Play farm intro reel'
+                      }
+                    >
+                      {reelPlaying ? 'Pause' : 'Play'}
+                    </button>
+                    {INTRO_REEL_SCENES.map((scene, idx) => (
+                      <button
+                        key={scene.kicker}
+                        type="button"
+                        className={`motion-mini-btn tabular${
+                          reelIndex === idx ? ' is-active' : ''
+                        }`}
+                        aria-label={`Jump to scene ${idx + 1}: ${scene.kicker}`}
+                        onClick={() => setReelIndex(idx)}
+                      >
+                        0{idx + 1}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="motion-mini-btn is-active"
+                    onClick={() =>
+                      handleSelectProduct(
+                        INTRO_REEL_SCENES[reelIndex].productId,
+                        true
+                      )
+                    }
+                  >
+                    Order This →
+                  </button>
                 </div>
               </div>
             </div>
